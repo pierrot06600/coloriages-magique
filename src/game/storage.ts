@@ -23,6 +23,9 @@ export interface PlayerProgress {
   table: TableSelection;
   stage: ChallengeStage;
   placedStickers: PlacedSticker[];
+  raceOperator: Operator;
+  raceTables: number[];
+  raceBestTimes: Record<string, number>;
 }
 
 const STORAGE_KEY = 'pinceau-magique-save-v2';
@@ -38,6 +41,9 @@ export const DEFAULT_PROGRESS: PlayerProgress = {
   table: 1,
   stage: 1,
   placedStickers: [],
+  raceOperator: '×',
+  raceTables: [2],
+  raceBestTimes: {},
 };
 
 export function loadProgress(): PlayerProgress {
@@ -60,6 +66,14 @@ export function loadProgress(): PlayerProgress {
       placedStickers: Array.isArray(parsed.placedStickers)
         ? parsed.placedStickers
         : DEFAULT_PROGRESS.placedStickers,
+      raceTables:
+        Array.isArray(parsed.raceTables) && parsed.raceTables.length > 0
+          ? parsed.raceTables
+          : DEFAULT_PROGRESS.raceTables,
+      raceBestTimes:
+        parsed.raceBestTimes && typeof parsed.raceBestTimes === 'object'
+          ? parsed.raceBestTimes
+          : DEFAULT_PROGRESS.raceBestTimes,
     };
   } catch {
     return DEFAULT_PROGRESS;

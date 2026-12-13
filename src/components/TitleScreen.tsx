@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Award, Palette, Play } from 'lucide-react';
+import { ArrowLeft, Award, Palette, Play } from 'lucide-react';
 import titleStudioBg from '../assets/images/title_studio_bg_1797158813754.jpg';
 import mascotPaintbrush from '../assets/images/mascot_paintbrush_1797158813805.jpg';
 import {
@@ -20,6 +20,7 @@ interface TitleScreenProps {
   onChangeRangeMode: (mode: NumberRangeMode) => void;
   onStart: () => void;
   onOpenAlbum: () => void;
+  onBackToMenu: () => void;
 }
 
 const OPERATORS: Array<{ id: Operator; label: string; symbol: string; colorClass: string }> = [
@@ -38,6 +39,7 @@ export function TitleScreen({
   onChangeRangeMode,
   onStart,
   onOpenAlbum,
+  onBackToMenu,
 }: TitleScreenProps) {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -68,6 +70,17 @@ export function TitleScreen({
 
       {/* Centered Paper Canvas Card */}
       <main className="relative z-10 w-full max-w-3xl rounded-3xl bg-white/95 p-5 md:p-8 shadow-xl border-4 border-white">
+        <div className="mb-3 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={onBackToMenu}
+            className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Menu des jeux</span>
+          </button>
+        </div>
+
         {/* Title Lockup with Mascot + Custom SVG Emblem */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-5 text-center sm:text-left">
           <div className="w-18 h-18 md:w-22 md:h-22 rounded-full overflow-hidden border-4 border-amber-300 shadow-md shrink-0 animate-gentle-float bg-amber-50">

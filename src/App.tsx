@@ -11,8 +11,10 @@ import {
 } from 'lucide-react';
 import { ColoringBoard } from './components/ColoringBoard';
 import { DrawingGalleryModal } from './components/DrawingGalleryModal';
+import { LandingPage } from './components/LandingPage';
 import type { SparkleCanvasHandle } from './components/SparkleCanvas';
 import { StickerAlbumModal } from './components/StickerAlbumModal';
+import { TableRaceView } from './components/TableRaceView';
 import { TitleScreen } from './components/TitleScreen';
 import { VictoryModal } from './components/VictoryModal';
 import { getDrawingById, getDrawingsByOperator } from './data/drawingsIndex';
@@ -30,7 +32,7 @@ import {
 import { soundEngine } from './game/soundEffects';
 import { loadProgress, saveProgress, type PlayerProgress } from './game/storage';
 
-type GamePhase = 'title' | 'playing' | 'gameover';
+type GamePhase = 'landing' | 'title' | 'playing' | 'gameover' | 'race';
 
 export default function App() {
   const [progress, setProgress] = useState<PlayerProgress>(() => loadProgress());
@@ -38,8 +40,9 @@ export default function App() {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       if (params.get('autostart') === '1') return 'playing';
+      if (params.get('mode') === 'race') return 'race';
     }
-    return 'title';
+    return 'landing';
   });
 
   const [currentDrawingId, setCurrentDrawingId] = useState<string>(() => {
@@ -306,9 +309,48 @@ export default function App() {
   const activeZoneColor =
     drawing.zones.find((z) => z.id === activeCalcZoneId)?.targetColor ?? '#FFCA3A';
 
+  const bestOverallRaceMs = useMemo(() => {
+    const times = Object.values(progress.raceBestTimes);
+    return times.length > 0 ? Math.min(...times) : null;
+  }, [progress.raceBestTimes]);
+
   return (
     <div className="min-h-screen w-full bg-[#7E5782] text-slate-900">
-      {phase === 'title' ? (
+      {phase === 'landing' ? (
+        <LandingPage
+          unlockedStickersCount={progress.unlockedStickers.length}
+          completedDrawingsCount={progress.completedDrawings.length}
+          bestOverallRaceMs={bestOverallRaceMs}
+          onChooseColoring={() => setPhase('title')}
+          onChooseRace={() => setPhase('race')}
+          onOpenAlbum={() => setShowAlbum(true)}
+        />
+      ) : phase === 'race' ? (
+        <TableRaceView
+          initialOperator={progress.raceOperator}
+          initialTables={progress.raceTables}
+          bestTimes={progress.raceBestTimes}
+          muted={progress.muted}
+          onToggleMute={() => setProgress((prev) => ({ ...prev, muted: !prev.muted }))}
+          onUpdateConfig={(op, tables) =>
+            setProgress((prev) => ({ ...prev, raceOperator: op, raceTables: tables }))
+          }
+          onRecordFinish={(key, elapsedMs) =>
+            setProgress((prev) => {
+              const existing = prev.raceBestTimes[key];
+              if (existing !== undefined && existing <= elapsedMs) return prev;
+              return {
+                ...prev,
+                raceBestTimes: {
+                  ...prev.raceBestTimes,
+                  [key]: elapsedMs,
+                },
+              };
+            })
+          }
+          onGoHome={() => setPhase('landing')}
+        />
+      ) : phase === 'title' ? (
         <TitleScreen
           operator={progress.operator}
           table={progress.table}
@@ -319,6 +361,7 @@ export default function App() {
           onChangeRangeMode={(mode) => setProgress((prev) => ({ ...prev, rangeMode: mode }))}
           onStart={handleStartFromTitle}
           onOpenAlbum={() => setShowAlbum(true)}
+          onBackToMenu={() => setPhase('landing')}
         />
       ) : (
         <div className="min-h-screen flex flex-col">
@@ -329,7 +372,7 @@ export default function App() {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setPhase('title')}
+                  onClick={() => setPhase('landing')}
                   aria-label="Retour à l'accueil"
                   className="h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                 >
